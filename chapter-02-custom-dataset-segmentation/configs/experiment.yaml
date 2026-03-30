@@ -1,0 +1,147 @@
+# 第二章实验配置
+# 自定义数据集与图像分割实验
+
+# 实验信息
+experiment:
+  name: "segmentation_experiments"
+  description: "图像分割实验：Pascal VOC数据集与U-Net模型"
+  seed: 42
+
+# 设备配置
+device: "cuda"  # 自动检测：如果cuda可用则使用cuda，否则使用cpu
+
+# 模型配置
+model:
+  type: "unet"  # "unet" 或 "resnet"
+  unet:
+    in_channels: 3
+    num_classes: 21  # VOC类别数（20个类别+背景）
+    features: [64, 128, 256, 512]
+    simple: false  # 是否使用简化版
+  resnet:
+    block_type: "basic"  # "basic" 或 "bottleneck"
+    num_blocks: [2, 2, 2, 2]  # ResNet-18
+    num_classes: 10
+
+# 数据集配置
+dataset:
+  type: "voc"  # "voc" 或 "custom"
+  voc:
+    root_dir: "./VOCdevkit"
+    image_size: 256
+    batch_size: 4
+    train_transform:
+      resize: true
+      random_horizontal_flip: true
+      random_rotation: 10
+      color_jitter: true
+      normalize: true
+      mean: [0.485, 0.456, 0.406]
+      std: [0.229, 0.224, 0.225]
+    val_transform:
+      resize: true
+      normalize: true
+      mean: [0.485, 0.456, 0.406]
+      std: [0.229, 0.224, 0.225]
+  custom:
+    data_dir: "./custom_data"
+    image_size: 224
+    batch_size: 8
+    num_classes: 10
+
+# 优化器配置
+optimizer:
+  type: "adam"  # "sgd" 或 "adam"
+  sgd:
+    lr: 0.01
+    momentum: 0.9
+    weight_decay: 0.0005
+  adam:
+    lr: 0.001
+    betas: [0.9, 0.999]
+    eps: 1e-8
+    weight_decay: 0.0005
+
+# 训练配置
+training:
+  epochs: 20
+  eval_interval: 1
+  early_stopping_patience: 10
+  gradient_clip: 1.0
+  checkpoint_interval: 5
+
+# 损失函数配置
+loss:
+  type: "cross_entropy"
+  cross_entropy:
+    ignore_index: 255  # 忽略边界像素
+    reduction: "mean"
+    label_smoothing: 0.0
+
+# 学习率调度器配置
+scheduler:
+  type: "step"  # "step", "cosine", "plateau", "none"
+  step:
+    step_size: 5
+    gamma: 0.1
+  cosine:
+    T_max: 20
+    eta_min: 0.0001
+  plateau:
+    mode: "max"  # 监控IoU，越大越好
+    factor: 0.5
+    patience: 3
+
+# 实验设置
+experiment_settings:
+  # 是否运行分割实验
+  run_segmentation_experiment: true
+  segmentation_experiment:
+    model_type: "unet"
+    dataset_type: "voc"
+    optimizer_type: "adam"
+    epochs: 10
+    image_size: 256
+
+  # 是否运行ResNet分类实验
+  run_classification_experiment: false
+  classification_experiment:
+    model_type: "resnet"
+    dataset_type: "custom"
+    optimizer_type: "sgd"
+    epochs: 5
+
+  # 是否进行比较实验
+  compare_models: false
+  compare_optimizers: false
+
+# 输出配置
+output:
+  dir: "./output/segmentation"
+  model_save_path: "./output/segmentation/best_model.pth"
+  log_file: "./output/segmentation/training_log.json"
+  figures_dir: "./output/segmentation/figures"
+  checkpoints_dir: "./output/segmentation/checkpoints"
+
+# 可视化配置
+visualization:
+  plot_training_history: true
+  plot_confusion_matrix: true
+  plot_samples: true
+  plot_batch_samples: true
+  plot_class_legend: true
+  n_samples: 4
+  n_test_samples: 10
+
+# 评估配置
+evaluation:
+  calculate_miou: true
+  calculate_pixel_accuracy: true
+  calculate_per_class_metrics: true
+  save_predictions: true
+
+# 日志配置
+logging:
+  level: "INFO"
+  format: "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+  file: "./output/segmentation/training.log"

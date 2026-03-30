@@ -1,0 +1,102 @@
+# VAE实验配置
+# 第四章：自定义优化器与变分自编码器
+
+# 实验信息
+experiment:
+  name: "vae_gaussian_mixture"
+  description: "使用AdaNAG优化器训练VAE学习混合高斯分布"
+  seed: 42
+
+# 数据集配置
+dataset:
+  name: "gaussian_mixture"
+  n_samples: 10000
+  train_split: 0.8
+  val_split: 0.1
+  test_split: 0.1
+  batch_size: 64
+  num_workers: 2
+
+# 模型配置
+model:
+  type: "vae"
+  input_dim: 2
+  hidden_dim: 128
+  latent_dim: 10
+  # 可选：条件VAE
+  conditional: false
+  num_classes: 5  # 如果conditional为true
+
+# 优化器配置
+optimizer:
+  type: "adanag"  # "adanag" 或 "adam"
+  learning_rate: 0.001
+  betas: [0.9, 0.999]
+  eps: 1e-8
+  weight_decay: 0.0
+
+# 损失函数配置
+loss:
+  recon_loss_type: "mse"  # "mse", "bce", "forward_kl", "reverse_kl"
+  kl_mode: "standard"     # "standard", "forward", "reverse"
+  kl_weight: 1.0
+  forward_kl_weight: 1.0
+  reverse_kl_weight: 1.0
+
+# 训练配置
+training:
+  epochs: 100
+  save_interval: 10
+  eval_interval: 5
+  early_stopping_patience: 20
+  gradient_clip: 1.0
+
+# 实验配置
+experiment_settings:
+  # 对比实验：前向KL vs 反向KL
+  compare_kl_modes: true
+  forward_kl_experiment:
+    recon_loss_type: "forward_kl"
+    kl_mode: "standard"
+    epochs: 50
+  reverse_kl_experiment:
+    recon_loss_type: "reverse_kl"
+    kl_mode: "standard"
+    epochs: 50
+
+  # 优化器对比
+  compare_optimizers: true
+  adanag_experiment:
+    optimizer_type: "adanag"
+    epochs: 50
+  adam_experiment:
+    optimizer_type: "adam"
+    epochs: 50
+
+# 输出配置
+output:
+  dir: "./output/vae_experiment"
+  model_save_path: "./output/vae_experiment/best_model.pth"
+  log_file: "./output/vae_experiment/training_log.json"
+  figures_dir: "./output/vae_experiment/figures"
+  checkpoints_dir: "./output/vae_experiment/checkpoints"
+
+# 可视化配置
+visualization:
+  plot_training_history: true
+  plot_generated_samples: true
+  plot_latent_space: true
+  plot_reconstruction_quality: true
+  plot_kl_comparison: true
+  resolution: 100
+  n_examples: 10
+  n_generated_samples: 1000
+
+# 设备配置
+device: "cuda"  # 自动检测：如果cuda可用则使用cuda，否则使用cpu
+
+# 日志配置
+logging:
+  level: "INFO"
+  format: "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+  file: "./output/vae_experiment/training.log"

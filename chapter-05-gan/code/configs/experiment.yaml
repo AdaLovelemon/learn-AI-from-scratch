@@ -1,0 +1,153 @@
+# 流模型实验配置
+
+# 实验设置
+experiment:
+  name: "flow_models_experiment"
+  description: "流模型（RealNVP/Glow）实验，对比GAN"
+  device: "cuda"  # 或 "cpu"
+  seed: 42
+  log_dir: "./logs"
+  checkpoint_dir: "./checkpoints"
+  result_dir: "./results"
+  visualize: true
+  save_checkpoints: true
+
+# 数据集配置
+dataset:
+  name: "toy"  # "toy", "mnist", "cifar10"
+  toy_type: "gaussian_mixture"  # "gaussian_mixture", "ring", "moons"
+  image_size: 32  # 对于图像数据集
+
+  # MNIST/CIFAR-10配置
+  data_dir: "./data"
+  train_batch_size: 64
+  test_batch_size: 64
+  num_workers: 4
+  pin_memory: true
+
+  # 数据预处理
+  dequantization: True  # 是否进行去量化
+  logit_transform: True  # 是否进行logit变换
+  logit_scale: 0.05  # logit变换的缩放参数
+
+# 模型配置
+model:
+  type: "realnvp"  # "realnvp", "glow", "gan", "dcgan"
+
+  # RealNVP配置
+  realnvp:
+    input_shape: [2]  # 对于2D玩具数据
+    hidden_dim: 512
+    num_scales: 2
+    num_blocks_per_scale: 2
+    use_checkerboard: true
+    dropout: 0.0
+
+  # Glow配置
+  glow:
+    input_shape: [2]  # 对于2D玩具数据
+    hidden_dim: 512
+    num_scales: 3
+    num_blocks_per_scale: 32
+    num_levels: 3
+    depth: 2
+
+  # GAN配置（对比实验）
+  gan:
+    noise_dim: 100
+    ngf: 64  # 生成器特征维度
+    ndf: 64  # 判别器特征维度
+    gan_type: "standard"  # "standard", "wgan_gp"
+
+# 训练配置
+training:
+  # 流模型训练配置
+  flow:
+    epochs: 100
+    lr: 1e-3
+    weight_decay: 1e-5
+    grad_clip: 1.0
+    patience: 10
+    reduce_lr_factor: 0.5
+    warmup_epochs: 5
+
+  # GAN训练配置
+  gan:
+    epochs: 50
+    g_lr: 1e-4
+    d_lr: 4e-4
+    beta1: 0.5
+    beta2: 0.999
+    lambda_gp: 10.0  # WGAN-GP梯度惩罚系数
+    n_critic: 5  # 判别器更新次数/生成器更新次数
+
+# 评估配置
+evaluation:
+  num_samples: 10000  # 生成样本数量
+  fid_num_samples: 5000  # FID计算样本数
+  compute_fid: true
+  compute_is: true
+  compute_nll: true
+  compute_bpd: true
+
+# 可视化配置
+visualization:
+  # 2D分布可视化
+  plot_2d_distribution: true
+  num_samples_viz: 1000
+
+  # 训练历史可视化
+  plot_training_history: true
+
+  # 生成样本可视化
+  plot_generated_samples: true
+  num_samples_grid: 16
+
+  # 隐空间可视化
+  plot_latent_space: true
+  plot_interpolation: true
+  interpolation_steps: 10
+
+  # 流变换可视化
+  plot_flow_transformation: true
+  transformation_samples: 1000
+
+# 实验任务
+tasks:
+  - name: "task1"
+    description: "流模型基本原理与实现"
+    enabled: true
+    subtasks:
+      - "实现仿射耦合层"
+      - "实现多尺度流架构"
+      - "验证可逆性"
+
+  - name: "task2"
+    description: "RealNVP模型训练与评估"
+    enabled: true
+    subtasks:
+      - "在玩具数据上训练RealNVP"
+      - "计算负对数似然（NLL）"
+      - "计算比特位数（BPD）"
+
+  - name: "task3"
+    description: "流模型与GAN对比"
+    enabled: true
+    subtasks:
+      - "训练GAN（对比实验）"
+      - "比较生成样本质量"
+      - "分析隐空间结构"
+
+  - name: "task4"
+    description: "流模型应用实验"
+    enabled: true
+    subtasks:
+      - "在MNIST/CIFAR-10上训练"
+      - "生成高质量图像"
+      - "隐空间插值操作"
+
+# 测试配置
+testing:
+  run_unit_tests: true
+  run_integration_tests: true
+  test_coverage: false
