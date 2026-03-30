@@ -329,12 +329,16 @@ CIFAR-10 数据集包含 10 个类别的彩色图像：
 
 ## 更多参考资料
 
+深度学习基础
+- [AI-Sys 1 深度学习基础](https://adalovelemon.github.io/blog/posts/content/coursenotes/aisys/chapter1/#%E6%B7%B1%E5%BA%A6%E5%AD%A6%E4%B9%A0%E6%98%AF%E4%BB%80%E4%B9%88)
+
 图像分类任务
 - [cs231n - Image Classification](https://cs231n.github.io/classification/)
 - [cs231n - Linear Classification](https://cs231n.github.io/linear-classify/)
 
 卷积部分
 - [cs231n - Convolutional Neural Networks](https://cs231n.github.io/convolutional-networks/)
+- [张量计算](https://adalovelemon.github.io/blog/posts/content/coursenotes/aisys/chapter2/#%E5%BC%A0%E9%87%8F%E8%AE%A1%E7%AE%97)
 - [【综述】一文读懂卷积神经网络(CNN)](https://zhuanlan.zhihu.com/p/561991816)
 - [信号与系统里的卷积怎么理解？](https://www.zhihu.com/question/272008168/answer/1953397720069960041)
 
@@ -350,3 +354,6 @@ CIFAR-10 数据集包含 10 个类别的彩色图像：
 
 更多神经网络架构
 - [AlexNet](https://proceedings.neurips.cc/paper_files/paper/2012/file/c399862d3b9d6b76c8436e924a68c45b-Paper.pdf), [VGGNet](https://proceedings.neurips.cc/paper_files/paper/2012/file/c399862d3b9d6b76c8436e924a68c45b-Paper.pdf), [GoogLeNet](https://arxiv.org/abs/1409.4842)
+
+仓库地址
+- [AdaLovelemon/learn-AI-from-scratch](https://github.com/AdaLovelemon/learn-AI-from-scratch/tree/master/chapter-01-pytorch-intro)
