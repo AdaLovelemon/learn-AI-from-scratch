@@ -4,7 +4,7 @@
 
 图像分类是计算机视觉中的基本任务之一，目标是将输入的图像分配到预定义的类别中。给定一个图像 $x \in \mathbb{R}^{H \times W \times C}$，其中 $H$、$W$ 和 $C$ 分别表示图像的高度、宽度和通道数，图像分类的目标是学习出一个图像到类别的映射 
 $$
-f: \mathbb{R}^{H \times W \times C} \rightarrow \{1, 2, ..., K\}
+f_{\text{classify}}: \mathbb{R}^{H \times W \times C} \rightarrow \{1, 2, ..., K\}
 $$
 其中 $K$ 是类别的数量，数字 $i$ 表示第 $i$ 个类别。这个映射可以是人工设计的特征提取器 (feature extractor) 加上数据驱动的 (data-driven) 机器学习分类器，也可以是端到端 (end-to-end) 训练的深度神经网络。
 
@@ -242,6 +242,97 @@ def forward(self, x):
 ```
 
 **教学部分的代码可以在 [`example.py`](codes/example.py) 中找到**
+
+
+## 损失函数、反向传播和优化器
+
+在上一节的训练循环中，我们使用了三行核心代码：
+```python
+loss = criterion(output, target)   # 计算损失
+loss.backward()                    # 反向传播
+optimizer.step()                   # 更新参数
+```
+
+这三行代码对应了深度学习训练的三个核心步骤：**评估误差**、**计算梯度**、**更新参数**。下面分别展开讲解。
+
+### 损失函数 (Loss Function)
+
+损失函数衡量的是模型预测值与真实标签之间的不一致程度，是一个**标量值** (可以比较大小)。在构建损失函数时，我们期望当损失最小时，模型的性能应当是最大化的，因此损失函数的构建是有讲究的，不是随意构造的。训练模型的目标就是让损失值尽可能小。
+
+**交叉熵损失函数**
+
+对于分类问题（如 MNIST 中的 10 个数字），最常用的损失函数是 **交叉熵损失 (Cross-Entropy Loss)**。交叉熵损失可以衡量模型输出的概率分布与真实标签之间的差异，换句话说，交叉熵取最小值 0 当且仅当模型的预测概率分布完全匹配真实标签的 one‑hot 分布。
+
+模型最后一层输出的是对每个类别的“得分”（logits），经过 Softmax 函数后变成概率分布 $(\hat{y}_1, \hat{y}_2, ..., \hat{y}_K)$，其中 $\sum_{k=1}^{K} \hat{y}_k = 1$，$\hat{y}_i$ 表示模型对第 $i$ 个类别的预测概率。真实标签是一个 one‑hot 向量，例如对于数字 3，$ y = [0,0,0,1,0,...,0] $。交叉熵的计算公式为
+$$
+\mathcal{L}_{CE} = -\sum_{k=1}^{K} y_k \log(\hat{y}_k)
+$$
+因为只有一个 $ y_k = 1 $，其余为 0，所以上式等价于
+$$
+\mathcal{L}_{CE} = -\log(\hat{y}_{\text{true}})
+$$
+即模型对正确类别的预测概率越高，损失越小。例如，若模型对正确类别的预测概率为 0.99，则 $-\log(0.99) \approx 0.01$；若只有 0.1，则损失约为 2.30，惩罚显著增大。
+
+**在 PyTorch 中的使用**
+
+`nn.CrossEntropyLoss` 内部自动完成了 Softmax + 负对数似然计算，因此模型的最后一层不需要额外加 Softmax 激活函数，直接输出原始分数（logits）即可。它的输入形状通常为 `(batch_size, num_classes)`，目标形状为 `(batch_size,)`（包含每个样本的真实类别索引）。
+
+### 反向传播 (Backpropagation)
+
+有了损失值，我们需要知道**每个模型参数对损失的贡献程度**，即损失关于参数的偏导数（梯度）。对于包含数百万参数的深度网络，直接解析求导不可行，数值方法求导数的结果既不精准，也不好求。为了精确求出损失函数对参数的梯度，反向传播算法被提出，利用链式法则高效地计算所有梯度。
+
+**链式法则的简单例子**
+
+假设网络为 $ y = f(g(x)) $，则梯度
+$$
+\frac{\partial y}{\partial x} = \frac{\partial f}{\partial g} \cdot \frac{\partial g}{\partial x}
+$$
+在神经网络中，损失 $ L $ 关于第 $ l $ 层参数 $ W^{(l)} $ 的梯度可以表示为
+$$
+\frac{\partial L}{\partial W^{(l)}} = \frac{\partial L}{\partial \text{out}^{(l)}} \cdot \frac{\partial \text{out}^{(l)}}{\partial W^{(l)}}
+$$
+其中 $ \text{out}^{(l)} $ 是第 $ l $ 层的输出。反向传播从输出层开始，逐层向前计算梯度，并将梯度值存储在每一层参数的 `.grad` 属性中。
+
+**PyTorch 的自动微分**
+
+PyTorch 通过构建**计算图**来记录张量上的所有操作。当在张量上调用 `.backward()` 时，它会沿着计算图反向传播，自动计算出所有 `requires_grad=True` 的张量的梯度。例如：
+```python
+x = torch.tensor([1.0, 2.0], requires_grad=True)
+y = (x ** 2).sum()
+y.backward()
+print(x.grad)   # 输出 tensor([2., 4.])，即 dy/dx = 2x
+```
+在我们的训练代码中，`loss.backward()` 会计算模型中所有可学习参数（`fc1.weight`, `fc1.bias` 等）的梯度，并累加到各自的 `.grad` 属性中。
+
+### 优化器 (Optimizer)
+
+优化器根据计算出的梯度来更新模型参数，使得损失值逐渐下降。最基本的更新规则是**随机梯度下降 (Stochastic Gradient Descent, SGD)**
+$$
+\theta_{t+1} = \theta_t - \eta \cdot \nabla L(\theta_t)
+$$
+其中 $ \theta $ 是参数，$ \eta $ 是学习率，$ \nabla L(\theta_t) $ 是当前损失关于参数的梯度。
+
+**SGD 的改进变体**
+
+在实际训练中，原始 SGD 可能存在收敛慢、震荡等问题，因此出现了多种改进算法
+
+| 优化器 | 特点 | 适用场景 |
+|--------|------|----------|
+| **SGD + Momentum** | 引入动量项，加速收敛并减少震荡 | 大多数任务的基础选择 |
+| **Adam** | 自适应学习率，对超参数较鲁棒，收敛快 | 大规模数据/复杂网络，但泛化性有时不如 SGD |
+| **AdamW** | 修正了 Adam 的权重衰减实现，更稳定 | 当前大参数量的主流模型的首选 |
+
+在之前的 MNIST 示例中，我们使用了 `optim.SGD(model.parameters(), lr=0.01, momentum=0.9)`。这里的 `momentum=0.9` 表示使用了动量 SGD，可以理解为给参数更新加入了一个“惯性”，帮助模型跨越局部极小点。
+
+**优化器使用流程**
+
+1. **清零梯度**：`optimizer.zero_grad()`  
+   因为梯度是累加的，每个 batch 前必须清零，否则会累积上个 batch 的梯度。
+2. **反向传播**：`loss.backward()`  
+   计算当前 batch 下的梯度。
+3. **参数更新**：`optimizer.step()`  
+   根据优化算法更新参数。
+
 
 ## 练习——搭建 LeNet-5 模型并训练 CIFAR-10 数据集
 
