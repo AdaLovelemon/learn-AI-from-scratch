@@ -341,7 +341,7 @@ python train_tokenizer.py \
     --datasets translation2019zh baike2018qa news2016zh \
     --vocab_size 5000 \
     --num_train_samples 10000 \
-    --save_path "codes/models/tokenizer/mixed_bpe_tokenizer.json"
+    --save_path "models/tokenizer/mixed_bpe_tokenizer.json"
 ```
 
 ### 工业级分词器训练 (HuggingFace tokenizers)
@@ -405,7 +405,7 @@ python train_tokenizer_hf.py \
     --data_root "data/corpus" \
     --datasets wiki2019zh news2016zh baike2018qa webtext2019zh translation2019zh \
     --vocab_size 30000 \
-    --save_path "codes/models/tokenizer/my_bert_tokenizer.json"
+    --save_path "models/tokenizer/my_bert_tokenizer.json"
 ```
 后续的语言模型训练我们会采用 Huggingface 提供的预训练的分词器。
 
