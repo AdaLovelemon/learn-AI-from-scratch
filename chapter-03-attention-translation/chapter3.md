@@ -1964,11 +1964,11 @@ ViT 的核心思想是将图像分割成固定大小的 **图像块 (patch)**，
 
 **5. 既然 ViT 是 Encoder-only 架构，那么是否也可以用类似 Decoder-only 的方式来做图像生成任务呢？如果可以，应该如何设计这样的模型？**
 
-## 任务二：跨越内存墙 - FlashAttention
+### 任务二：跨越内存墙 - FlashAttention
 
-### 背景知识
+#### 背景知识
 
-#### 注意力计算的瓶颈
+##### 注意力计算的瓶颈
 
 标准 Transformer 中的缩放点积注意力计算如下：
 
@@ -1980,7 +1980,7 @@ ViT 的核心思想是将图像分割成固定大小的 **图像块 (patch)**，
 
 在 GPU 的体系结构中，GPU 上是有一个非常快的片上高速 Cache - SRAM 的，不过它的容量非常有限（通常几十 KB 到几百 KB），远小于 HBM 的容量（GB 级）。
 
-#### FlashAttention 的核心思想
+##### FlashAttention 的核心思想
 
 **FlashAttention** 就是考虑到了 SRAM 的优点和容量限制的。它通过 **平铺（Tiling）** 和 **算子融合（Kernel Fusion）** 加速了注意力计算：
 
@@ -2095,7 +2095,7 @@ Flash Attention (Python Sim) avg time: 0.023555s
 Max diff: 1.6391277313232422e-07
 ```
 
-#### 自定义 PyTorch 算子
+##### 自定义 PyTorch 算子
 
 PyTorch 中提供了 `torch.autograd.Function` 接口用于自定义可微分的算子。其中 `forward` 方法定义前向计算，`backward` 方法定义反向传播。这些算子可以直接在 `nn.Module` 中调用，并参与前向传播和反向自动求导的计算图中。下面我们以一个简单的 **逐元素乘幂** 为例，展示如何编写自定义算子。
 
@@ -2125,7 +2125,7 @@ y.sum().backward()
 print(torch.allclose(x.grad, 2 * x))  # 应等于 2*x，验证梯度正确性
 ```
 
-#### C++ 扩展编写 Softmax 算子
+##### C++ 扩展编写 Softmax 算子
 
 PyTorch 允许用 C++ 编写算子并编译成动态库，通过 `torch.utils.cpp_extension` 加载。下面演示如何实现一个 CPU 版本的 Softmax 算子。
 
@@ -2193,7 +2193,7 @@ pip install -e .
 ```
 
 
-#### CUDA 扩展编写 Softmax 算子
+##### CUDA 扩展编写 Softmax 算子
 
 CUDA 是 NVIDIA 提出的并行计算平台和编程模型，可以利用 GPU 的强大计算能力加速深度学习中的核心算子。与 C++ 版本的类似，CUDA 版本的 Softmax 算子需要编写 `.cu` 文件，使用 CUDA 的线程块和共享内存来实现分块计算和在线 Softmax。可以在文件 [`codes/softmax_kernels/softmax_cuda/softmax_cuda.cu`](codes/softmax_kernels/softmax_cuda/softmax_cuda.cu) 中查看一个简单的 CUDA 实现示例。
 
@@ -2218,7 +2218,7 @@ setup(
 ```
 其他操作和 C++ 类似，运行 `python setup.py build_ext --inplace` 编译生成动态库。
 
-#### 调用 C++ 或 CUDA 算子，并封装为 `torch.autograd.Function`
+##### 调用 C++ 或 CUDA 算子，并封装为 `torch.autograd.Function`
 
 得到 `.pyd` 或 `.so` 文件后，我们可以在 Python 中导入编译好的算子，并通过 `torch.autograd.Function` 显式构建一条自定义的计算图节点：
 
@@ -2326,7 +2326,7 @@ class AutoSoftmaxFunction(torch.autograd.Function):
 ```
 
 
-### 任务目标
+#### 任务目标
 
 **1. 思考下面的问题：Python 的 FlashAttention 实现虽然避免了分配完整的 $S$ 矩阵，但为什么运行速度反而比标准注意力慢？试着从 Python 循环、PyTorch 内核启动开销、未融合的算子的角度思考。**
 
